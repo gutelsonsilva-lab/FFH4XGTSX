@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FFH4X ULTIMATE RETRO</title>
+    <style>
+        :root { --retro-gray: #c0c0c0; --retro-blue: #000080; --neon-red: #ff0000; }
+        body { background: #121212; font-family: 'Courier New', monospace; margin: 0; overflow: hidden; }
+
+        /* Janela Principal */
+        #main-window {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 360px; background: var(--retro-gray);
+            border: 3px solid; border-color: #fff #808080 #808080 #fff;
+            box-shadow: 10px 10px 0px #000; z-index: 100;
+        }
+
+        .title-bar {
+            background: linear-gradient(90deg, #000080, #1084d0);
+            color: white; padding: 4px 10px; display: flex; justify-content: space-between;
+            font-weight: bold; font-size: 14px; align-items: center;
+        }
+
+        .content { display: grid; grid-template-columns: 1fr 1fr; padding: 10px; gap: 10px; }
+
+        /* Radar Pro */
+        #radar-field {
+            grid-column: span 2; height: 180px; background: #000;
+            border: 2px inset #fff; position: relative; overflow: hidden;
+        }
+        canvas { width: 100%; height: 100%; }
+
+        /* Painel de Opções */
+        .options-box {
+            background: #d9d9d9; border: 2px inset #fff; padding: 8px;
+            display: flex; flex-direction: column; gap: 5px;
+        }
+
+        .opt-label { font-size: 10px; font-weight: bold; color: #000; display: flex; align-items: center; }
+        input[type="checkbox"] { margin-right: 8px; cursor: pointer; }
+
+        .btn-inject {
+            grid-column: span 2; padding: 10px; background: #800000; color: white;
+            border: 2px solid; border-color: #ff4444 #440000 #440000 #ff4444;
+            font-weight: bold; cursor: pointer; text-transform: uppercase;
+        }
+
+        .btn-inject:active { border-color: #440000 #ff4444 #ff4444 #440000; }
+
+        #float-btn {
+            display: none; position: fixed; top: 20px; left: 20px;
+            width: 50px; height: 50px; background: #ff0000; border: 3px solid #fff;
+            border-radius: 50%; cursor: pointer; z-index: 1000;
+            box-shadow: 0 0 10px red; text-align: center; line-height: 45px; color: white; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div id="float-btn" onclick="toggleMenu(true)">FF</div>
+
+<div id="main-window">
+    <div class="title-bar">
+        <span>FFH4X_MOD_MENU_V6.SYS</span>
+        <button onclick="toggleMenu(false)" style="background:var(--retro-gray); cursor:pointer;">X</button>
+    </div>
+
+    <div id="radar-field">
+        <canvas id="mainCanvas"></canvas>
+    </div>
+
+    <div class="content">
+        <div class="options-box">
+            <label class="opt-label"><input type="checkbox" id="esp-line" checked> ESP TRACER</label>
+            <label class="opt-label"><input type="checkbox" id="esp-box" checked> ESP BOX</label>
+            <label class="opt-label"><input type="checkbox" id="esp-name"> SHOW NAMES</label>
+        </div>
+        <div class="options-box">
+            <label class="opt-label"><input type="checkbox" id="aim-fov"> DRAW FOV</label>
+            <label class="opt-label"><input type="checkbox" id="aim-head"> AUTO CAPA</label>
+            <label class="opt-label"><input type="checkbox" id="aim-recoil"> NO RECOIL</label>
+        </div>
+        <button class="btn-inject" onclick="injectingEffect()">INJETAR CHEATS NO CAMPO</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let enemies = Array.from({ length: 5 }, () => ({
+        x: Math.random() * 300, y: Math.random() * 150,
+        vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 1,
+        id: Math.floor(Math.random() * 9999)
+    }));
+
+    function draw() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height - 10;
+
+        // Desenhar FOV (Círculo de Mira)
+        if(document.getElementById('aim-fov').checked) {
+            ctx.beginPath();
+            ctx.arc(canvas.width/2, canvas.height/2, 50, 0, Math.PI*2);
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+            ctx.stroke();
+        }
+
+        enemies.forEach(e => {
+            e.x += e.vx; e.y += e.vy;
+            if(e.x < 10 || e.x > canvas.width-10) e.vx *= -1;
+            if(e.y < 10 || e.y > canvas.height-10) e.vy *= -1;
+
+            const isCapa = document.getElementById('aim-head').checked;
+            const targetY = isCapa ? e.y - 12 : e.y;
+
+            // ESP LINE
+            if(document.getElementById('esp-line').checked) {
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(e.x, targetY);
+                ctx.strokeStyle = isCapa ? "red" : "green";
+                ctx.stroke();
+            }
+
+            // ESP BOX
+            if(document.getElementById('esp-box').checked) {
+                ctx.strokeStyle = isCapa ? "red" : "lime";
+                ctx.strokeRect(e.x - 10, targetY - 10, 20, 25);
+            }
+
+            // NAME & DISTANCE
+            if(document.getElementById('esp-name').checked) {
+                ctx.fillStyle = "#fff";
+                ctx.font = "8px Arial";
+                ctx.fillText(`PLAYER_${e.id}`, e.x - 15, targetY - 15);
+            }
+
+            // Cabeça
+            ctx.fillStyle = isCapa ? "red" : "lime";
+            ctx.fillRect(e.x-2, targetY-2, 4, 4);
+        });
+
+        requestAnimationFrame(draw);
+    }
+
+    function injectingEffect() {
+        const btn = document.querySelector('.btn-inject');
+        btn.innerText = "INJETANDO...";
+        btn.style.background = "orange";
+        setTimeout(() => {
+            btn.innerText = "INJETADO COM SUCESSO!";
+            btn.style.background = "green";
+        }, 2000);
+    }
+
+    function toggleMenu(show) {
+        document.getElementById('main-window').style.display = show ? 'block' : 'none';
+        document.getElementById('float-btn').style.display = show ? 'none' : 'block';
+    }
+
+    draw();
+</script>
+</body>
+</html>
